@@ -7,7 +7,10 @@ import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
 import ProductsPage from './pages/ProductsPage'
 import ProductDetailPage from './pages/ProductDetailPage'
-import AdminPage from './pages/AdminPage'
+import AdminDashboardPage from './pages/AdminDashboardPage'
+import AccountDashboardPage from './pages/AccountDashboardPage'
+import HelpBotWidget from './components/HelpBotWidget'
+import SiteFooter from './components/SiteFooter'
 
 function FullScreenLoader() {
   return (
@@ -29,6 +32,16 @@ function AdminRoute({ children }) {
   return children
 }
 
+function CustomerRoute({ children }) {
+  const { user, loading } = useAuth()
+
+  if (loading) return <FullScreenLoader />
+  if (!user) return <Navigate to="/login" replace />
+  if (user.role === 'admin') return <Navigate to="/admin" replace />
+
+  return children
+}
+
 function AppShell() {
   const { loading } = useAuth()
 
@@ -37,17 +50,22 @@ function AppShell() {
   }
 
   return (
-    <div className="min-h-screen bg-[var(--canvas)] text-[var(--ink)]">
+    <div className="flex min-h-screen flex-col bg-[var(--canvas)] text-[var(--ink)]">
       <Navbar />
-      <Routes>
-        <Route path="/" element={<HomePage />} />
-        <Route path="/products" element={<ProductsPage />} />
-        <Route path="/products/:id" element={<ProductDetailPage />} />
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/register" element={<RegisterPage />} />
-        <Route path="/admin" element={<AdminRoute><AdminPage /></AdminRoute>} />
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
+      <div className="flex-1">
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/products" element={<ProductsPage />} />
+          <Route path="/products/:id" element={<ProductDetailPage />} />
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<RegisterPage />} />
+          <Route path="/admin" element={<AdminRoute><AdminDashboardPage /></AdminRoute>} />
+          <Route path="/account" element={<CustomerRoute><AccountDashboardPage /></CustomerRoute>} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </div>
+      <SiteFooter />
+      <HelpBotWidget />
     </div>
   )
 }

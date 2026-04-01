@@ -19,3 +19,8 @@ views/
 public/
 backend/
 VeloNet_Shop.postman_collection.json
+frontend/src/pages/AdminPageNew.jsx
+frontend/src/pages/AdminPageOld.jsx
+frontend/src/pages/DashboardPage.jsx
+src/assets/
+src/server.js

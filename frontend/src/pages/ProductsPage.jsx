@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { AlertCircle, Building2, Check, Heart, MessageCircle, Minus, Plus, Search, ShoppingBag, ShoppingCart, Star, Trash2 } from 'lucide-react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { AlertCircle, Building2, Check, Heart, MessageCircle, Minus, Plus, Search, Shirt, ShoppingBag, ShoppingCart, Star, Trash2 } from 'lucide-react'
 import { analyticsService, orderService, productService } from '../services/api'
 import { useAuth } from '../context/AuthContext'
 import { getVisitorSessionId } from '../utils/session'
@@ -11,6 +11,7 @@ const WHATSAPP_NUMBER = import.meta.env.VITE_WHATSAPP_NUMBER || '593999999999'
 const TRANSFER_BANK = import.meta.env.VITE_TRANSFER_BANK || 'Banco Pichincha'
 const TRANSFER_OWNER = import.meta.env.VITE_TRANSFER_OWNER || 'Moda Engell'
 const TRANSFER_ACCOUNT = import.meta.env.VITE_TRANSFER_ACCOUNT || 'Cuenta por configurar'
+const quickFilters = ['Vestidos', 'Blusas', 'Novedades', 'Rebajas']
 
 function normalizeProducts(data) {
   return (data || []).map((product) => ({
@@ -21,31 +22,68 @@ function normalizeProducts(data) {
   }))
 }
 
-function productVisual(product, index) {
-  if (product.image_url) {
+function productBackdrop(index) {
+  const backdrops = [
+    'bg-[linear-gradient(180deg,#f4d7df_0%,#fff8fa_55%,#f7edf0_100%)]',
+    'bg-[linear-gradient(180deg,#efe3df_0%,#fffaf8_55%,#f4eeeb_100%)]',
+    'bg-[linear-gradient(180deg,#f1dfe6_0%,#fff9fb_55%,#efe7ea_100%)]',
+  ]
+
+  return backdrops[index % backdrops.length]
+}
+
+function ProductVisual({ product, index }) {
+  const [imageFailed, setImageFailed] = useState(false)
+  const showImage = Boolean(product.image_url) && !imageFailed
+
+  if (!showImage) {
     return (
-      <img
-        src={product.image_url}
-        alt={product.name}
-        className="h-full w-full rounded-[26px] object-cover"
-      />
+      <div className={`relative h-full overflow-hidden rounded-[28px] ${productBackdrop(index)}`}>
+        <div className="flex h-full flex-col justify-between p-6">
+          <div className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-white/90 text-[var(--ink)] shadow-sm">
+            <Shirt size={20} />
+          </div>
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[var(--muted)]">
+              {product.category || 'Moda Engell'}
+            </p>
+            <p className="mt-3 max-w-[12ch] text-2xl font-bold leading-tight text-[var(--ink)]">
+              {product.name}
+            </p>
+          </div>
+        </div>
+      </div>
     )
   }
 
   return (
-    <div className={`flex h-full items-end rounded-[26px] p-5 ${index % 3 === 0 ? 'bg-[linear-gradient(180deg,#f6bfd0,#fff1f6)]' : index % 3 === 1 ? 'bg-[linear-gradient(180deg,#f1d8e2,#fbf7fa)]' : 'bg-[linear-gradient(180deg,#ffd2df,#fff1f4)]'}`}>
-      <div className="rounded-full bg-white px-3 py-1 text-xs font-semibold uppercase tracking-[0.2em] text-[var(--muted)]">{product.category || 'Moda Engell'}</div>
+    <div className={`relative h-full overflow-hidden rounded-[28px] ${productBackdrop(index)}`}>
+      <img
+        src={product.image_url}
+        alt=""
+        aria-hidden="true"
+        onError={() => setImageFailed(true)}
+        className="absolute inset-0 h-full w-full scale-110 object-cover opacity-25 blur-2xl"
+      />
+      <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(255,255,255,0.12),rgba(255,255,255,0.34),rgba(255,255,255,0.12))]" />
+      <img
+        src={product.image_url}
+        alt={product.name}
+        onError={() => setImageFailed(true)}
+        className="relative z-10 h-full w-full object-contain p-6 transition duration-500 group-hover:scale-[1.03]"
+      />
     </div>
   )
 }
 
 export default function ProductsPage() {
   const { user } = useAuth()
+  const [searchParams, setSearchParams] = useSearchParams()
   const [products, setProducts] = useState([])
   const [cart, setCart] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const [query, setQuery] = useState('')
+  const [query, setQuery] = useState(searchParams.get('q') || '')
   const [showCart, setShowCart] = useState(false)
   const [checkoutState, setCheckoutState] = useState({ loading: false, message: '', type: '' })
   const [customerData, setCustomerData] = useState({ city: '', address: '', notes: '' })
@@ -70,14 +108,36 @@ export default function ProductsPage() {
     loadProducts()
   }, [])
 
+  useEffect(() => {
+    setQuery(searchParams.get('q') || '')
+  }, [searchParams])
+
+  const syncQuery = (nextQuery) => {
+    const normalizedQuery = String(nextQuery || '').trim()
+    setQuery(nextQuery)
+
+    if (!normalizedQuery) {
+      setSearchParams({})
+      return
+    }
+
+    setSearchParams({ q: normalizedQuery })
+  }
+
   const filteredProducts = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase()
     if (!normalizedQuery) return products
 
     return products.filter((product) => {
-      const name = product.name?.toLowerCase() || ''
-      const description = product.description?.toLowerCase() || ''
-      return name.includes(normalizedQuery) || description.includes(normalizedQuery)
+      return [
+        product.name,
+        product.description,
+        product.category,
+        product.material,
+        product.colors,
+        product.sizes,
+        product.sku,
+      ].some((field) => String(field || '').toLowerCase().includes(normalizedQuery))
     })
   }, [products, query])
 
@@ -185,22 +245,49 @@ export default function ProductsPage() {
     <main className="pb-20 pt-4">
       <section className="section-shell grid gap-6 px-1 xl:grid-cols-[1fr_380px]">
         <div className="space-y-6">
-          <div className="overflow-hidden rounded-[36px] bg-white/80 p-7 shadow-[0_24px_60px_rgba(34,24,33,0.08)] sm:p-8">
-            <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+          <div className="editorial-panel overflow-hidden rounded-[40px] p-7 sm:p-8">
+            <div className="grid gap-6 xl:grid-cols-[1fr_280px] xl:items-end">
               <div>
-                <p className="text-sm font-semibold uppercase tracking-[0.24em] text-[var(--accent)]">Moda Engell</p>
-                <h1 className="headline mt-3 text-4xl font-bold text-[var(--ink)]">Catalogo de ropa femenina</h1>
-                <p className="mt-3 max-w-2xl text-base leading-7 text-[var(--muted)]">
-                  Compra visual, envio guiado por WhatsApp y pago por transferencia para cerrar ventas reales con atencion personalizada.
+                <p className="editorial-badge w-fit">Catalogo de temporada</p>
+                <h1 className="headline mt-4 max-w-[12ch] text-4xl font-bold leading-[0.96] text-[var(--ink)] sm:text-5xl">
+                  Prendas para diario, salida y ocasiones especiales
+                </h1>
+                <p className="mt-4 max-w-2xl text-base leading-7 text-[var(--muted)]">
+                  Un catálogo más limpio, con mejores fotos, búsqueda directa y compra guiada por WhatsApp para cerrar ventas reales con atención personalizada.
                 </p>
+                <div className="mt-6 flex flex-wrap gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-[var(--muted)]">
+                  {quickFilters.map((chip) => (
+                    <button
+                      key={chip}
+                      onClick={() => syncQuery(chip)}
+                      className={`rounded-full border px-4 py-3 transition ${query.trim().toLowerCase() === chip.toLowerCase() ? 'border-[var(--ink)] bg-[var(--ink)] text-white' : 'border-[var(--line)] bg-white/86 hover:border-[var(--accent)] hover:text-[var(--accent)]'}`}
+                    >
+                      {chip}
+                    </button>
+                  ))}
+                </div>
               </div>
-              <button
-                onClick={() => setShowCart((open) => !open)}
-                className="inline-flex items-center justify-center gap-2 rounded-full bg-[var(--ink)] px-5 py-3 font-semibold text-white transition hover:bg-[var(--brand-deep)]"
-              >
-                <ShoppingCart size={18} />
-                Carrito ({units})
-              </button>
+
+              <div className="editorial-soft rounded-[30px] border border-white/70 p-5">
+                <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[var(--muted)]">Vista rápida</p>
+                <div className="mt-4 grid gap-3">
+                  <div className="rounded-[22px] bg-white/90 px-4 py-4">
+                    <p className="text-xs uppercase tracking-[0.18em] text-[var(--muted)]">Modelos visibles</p>
+                    <p className="mt-2 text-3xl font-extrabold text-[var(--ink)]">{filteredProducts.length}</p>
+                  </div>
+                  <div className="rounded-[22px] bg-white/90 px-4 py-4">
+                    <p className="text-xs uppercase tracking-[0.18em] text-[var(--muted)]">Carrito actual</p>
+                    <p className="mt-2 text-3xl font-extrabold text-[var(--ink)]">{units}</p>
+                  </div>
+                  <button
+                    onClick={() => setShowCart((open) => !open)}
+                    className="inline-flex items-center justify-center gap-2 rounded-full bg-[var(--ink)] px-5 py-3 font-semibold text-white transition hover:bg-[var(--brand-deep)]"
+                  >
+                    <ShoppingCart size={18} />
+                    Ver carrito
+                  </button>
+                </div>
+              </div>
             </div>
 
             <div className="mt-7 grid gap-4 xl:grid-cols-[1fr_auto] xl:items-center">
@@ -208,15 +295,13 @@ export default function ProductsPage() {
                 <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--muted)]" size={18} />
                 <input
                   value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Buscar vestidos, blusas, tops, accesorios..."
-                  className="w-full rounded-full border border-[var(--line)] bg-white px-12 py-4 outline-none transition focus:border-[var(--accent)]"
+                  onChange={(e) => syncQuery(e.target.value)}
+                  placeholder="Buscar vestidos, blusas, tops o accesorios..."
+                  className="editorial-input"
                 />
               </label>
-              <div className="flex flex-wrap gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-[var(--muted)]">
-                {['Vestidos', 'Blusas', 'Novedades', 'Rebajas'].map((chip) => (
-                  <span key={chip} className="rounded-full border border-[var(--line)] bg-[var(--surface-strong)] px-4 py-3">{chip}</span>
-                ))}
+              <div className="rounded-full border border-[var(--line)] bg-white/90 px-5 py-3 text-sm font-semibold text-[var(--muted)]">
+                Pago por transferencia y cierre por WhatsApp
               </div>
             </div>
           </div>
@@ -237,39 +322,66 @@ export default function ProductsPage() {
 
           <div className="grid gap-5 md:grid-cols-2 2xl:grid-cols-3">
             {filteredProducts.map((product, index) => (
-              <article key={product.id} className="group overflow-hidden rounded-[30px] border border-white/55 bg-white/84 shadow-[0_18px_48px_rgba(34,24,33,0.08)] transition hover:-translate-y-1 hover:shadow-[0_26px_64px_rgba(34,24,33,0.12)]">
-                <div className="relative h-72 overflow-hidden p-5">
-                  <div className="absolute right-4 top-4 flex gap-2">
-                    <span className="rounded-full bg-white px-3 py-1 text-xs font-bold uppercase tracking-[0.2em] text-[var(--accent)]">{index % 2 === 0 ? 'New' : 'Hot'}</span>
-                    <button className="rounded-full bg-white p-2 text-[var(--ink)] shadow-sm"><Heart size={16} /></button>
+              <article key={product.id} className="group editorial-card overflow-hidden rounded-[32px] transition hover:-translate-y-1 hover:shadow-[0_26px_64px_rgba(34,24,33,0.12)]">
+                <div className="relative h-[340px] overflow-hidden p-4">
+                  <div className="absolute left-7 top-7 z-20">
+                    <span className="rounded-full bg-white/92 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.2em] text-[var(--ink)] shadow-sm">
+                      {index % 2 === 0 ? 'Nuevo' : 'Destacado'}
+                    </span>
                   </div>
-                  {productVisual(product, index)}
-                  <div className="pointer-events-none absolute inset-x-5 bottom-5 flex items-end justify-between gap-3">
-                    <div className="rounded-full bg-white px-3 py-1 text-xs font-semibold uppercase tracking-[0.2em] text-[var(--muted)]">{product.category || 'Moda Engell'}</div>
-                    <div className="rounded-full bg-white/95 px-3 py-1 text-xs font-semibold text-[var(--ink)]">{product.views_count} visitas</div>
+                  <div className="absolute right-7 top-7 z-20">
+                    <button className="rounded-full bg-white/92 p-2 text-[var(--ink)] shadow-sm">
+                      <Heart size={16} />
+                    </button>
+                  </div>
+                  <ProductVisual product={product} index={index} />
+                  <div className="pointer-events-none absolute inset-x-7 bottom-7 z-20 flex items-end justify-between gap-3">
+                    <div className="rounded-full bg-white/92 px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-[var(--muted)]">
+                      {product.category || 'Moda Engell'}
+                    </div>
+                    <div className={`rounded-full px-3 py-1 text-xs font-semibold ${product.stock > 0 ? 'bg-white/92 text-[var(--ink)]' : 'bg-red-100 text-red-700'}`}>
+                      {product.stock > 0 ? `${product.stock} stock` : 'Agotado'}
+                    </div>
                   </div>
                 </div>
-                <div className="p-5">
-                  <div className="mb-3 flex items-center gap-1 text-[#ff7a00]">
-                    {Array.from({ length: 5 }).map((_, starIndex) => <Star key={starIndex} size={15} fill="currentColor" />)}
-                    <span className="ml-2 text-xs font-semibold uppercase tracking-[0.2em] text-[var(--muted)]">Top pick</span>
+                <div className="p-5 pt-4">
+                  <div className="mb-3 flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-1 text-[#ff7a00]">
+                      {Array.from({ length: 5 }).map((_, starIndex) => <Star key={starIndex} size={15} fill="currentColor" />)}
+                    </div>
+                    <span className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--muted)]">
+                      {product.views_count} visitas
+                    </span>
                   </div>
-                  <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[var(--muted)]">{index % 2 === 0 ? 'Elegido para ti' : 'Venta flash'}</p>
-                  <h2 className="mt-2 text-lg font-bold text-[var(--ink)]">{product.name}</h2>
-                  <p className="mt-2 min-h-[66px] text-sm leading-6 text-[var(--muted)]">{product.description || 'Producto listo para destacarse en una tienda de moda femenina.'}</p>
-                  <p className="mt-3 text-xs font-semibold uppercase tracking-[0.18em] text-[var(--muted)]">Stock disponible: {product.stock}</p>
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[var(--muted)]">
+                    {product.material || 'Coleccion actual'}
+                  </p>
+                  <h2 className="mt-3 text-[1.35rem] font-bold leading-tight text-[var(--ink)]">{product.name}</h2>
+                  <p className="mt-3 min-h-[72px] text-sm leading-6 text-[var(--muted)]">{product.description || 'Producto listo para destacarse en una tienda de moda femenina.'}</p>
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    {product.sizes ? (
+                      <span className="rounded-full border border-[var(--line)] bg-white px-3 py-2 text-xs font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">
+                        Tallas: {product.sizes}
+                      </span>
+                    ) : null}
+                    {product.colors ? (
+                      <span className="rounded-full border border-[var(--line)] bg-white px-3 py-2 text-xs font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">
+                        Colores: {product.colors}
+                      </span>
+                    ) : null}
+                  </div>
                   <div className="mt-5 flex items-end justify-between gap-4">
                     <div>
-                      <p className="text-xs uppercase tracking-[0.2em] text-[var(--muted)]">Precio</p>
+                      <p className="text-xs uppercase tracking-[0.18em] text-[var(--muted)]">Precio</p>
                       <p className="mt-1 text-3xl font-extrabold text-[var(--accent)]">{formatPrice(product.price)}</p>
                     </div>
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap justify-end gap-2">
                       <Link
                         to={`/products/${product.id}`}
                         onClick={() => registerInterest(product)}
                         className="inline-flex items-center gap-2 rounded-full border border-[var(--line)] bg-white px-4 py-3 text-sm font-semibold text-[var(--ink)] transition hover:border-[var(--accent)] hover:text-[var(--accent)]"
                       >
-                        Ver modelo
+                        Ver detalle
                       </Link>
                       <button
                         onClick={() => addToCart(product)}
@@ -285,10 +397,23 @@ export default function ProductsPage() {
               </article>
             ))}
           </div>
+
+          {filteredProducts.length === 0 ? (
+            <div className="editorial-panel rounded-[28px] px-6 py-10 text-center">
+              <p className="text-lg font-bold text-[var(--ink)]">No encontramos productos con esa busqueda.</p>
+              <p className="mt-2 text-sm leading-6 text-[var(--muted)]">Prueba con nombre, categoria, material, talla o SKU.</p>
+              <button
+                onClick={() => syncQuery('')}
+                className="mt-5 rounded-full border border-[var(--line)] bg-white px-5 py-3 text-sm font-semibold text-[var(--ink)]"
+              >
+                Limpiar busqueda
+              </button>
+            </div>
+          ) : null}
         </div>
 
         <aside className={`${showCart ? 'block' : 'hidden'} xl:block`}>
-          <div className="sticky top-28 rounded-[32px] border border-white/55 bg-white/86 p-6 shadow-[0_18px_48px_rgba(34,24,33,0.08)]">
+          <div className="editorial-panel sticky top-28 rounded-[32px] p-6">
             <div className="flex items-center justify-between gap-4">
               <div>
                 <p className="text-sm font-semibold uppercase tracking-[0.22em] text-[var(--muted)]">Resumen</p>
@@ -312,7 +437,7 @@ export default function ProductsPage() {
               <>
                 <div className="mt-6 space-y-4">
                   {cart.map((item) => (
-                    <div key={item.id} className="rounded-[24px] border border-[var(--line)] bg-[var(--surface-strong)] p-4">
+                    <div key={item.id} className="rounded-[24px] border border-[var(--line)] bg-white/92 p-4">
                       <div className="flex items-start justify-between gap-4">
                         <div>
                           <h3 className="font-bold text-[var(--ink)]">{item.name}</h3>
@@ -332,7 +457,7 @@ export default function ProductsPage() {
                   ))}
                 </div>
 
-                <div className="mt-6 rounded-[28px] border border-[var(--line)] bg-[var(--surface-strong)] p-5">
+                <div className="mt-6 rounded-[28px] border border-[var(--line)] bg-white/92 p-5">
                   <p className="text-sm font-semibold uppercase tracking-[0.2em] text-[var(--muted)]">Datos para la entrega</p>
                   <div className="mt-4 grid gap-3">
                     <input
@@ -351,7 +476,7 @@ export default function ProductsPage() {
                       value={customerData.notes}
                       onChange={(e) => setCustomerData((current) => ({ ...current, notes: e.target.value }))}
                       placeholder="Talla, color o detalle para confirmar por WhatsApp"
-                      className="h-24 w-full rounded-2xl border border-[var(--line)] bg-white px-4 py-3 outline-none transition focus:border-[var(--accent)]"
+                      className="editorial-textarea h-24"
                     />
                   </div>
                 </div>
@@ -371,7 +496,7 @@ export default function ProductsPage() {
                   </div>
                 </div>
 
-                <div className="mt-6 rounded-[28px] fashion-dark p-5 text-white">
+                <div className="editorial-dark mt-6 rounded-[28px] p-5 text-white">
                   <div className="flex items-center justify-between text-sm text-slate-300"><span>Subtotal</span><span>{formatPrice(total)}</span></div>
                   <div className="mt-2 flex items-center justify-between text-sm text-slate-300"><span>Metodo</span><span>Transferencia</span></div>
                   <div className="mt-5 flex items-center justify-between text-2xl font-extrabold"><span>Total</span><span>{formatPrice(total)}</span></div>

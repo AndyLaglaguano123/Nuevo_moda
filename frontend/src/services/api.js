@@ -1,4 +1,4 @@
-import axios from 'axios'
+﻿import axios from 'axios'
 
 const API_URL = '/api'
 
@@ -32,9 +32,33 @@ export const orderService = {
 export const adminService = {
   getSummary: () => api.get('/admin/summary'),
   getUsers: () => api.get('/admin/users'),
+  getProducts: () => api.get('/admin/products'),
+  createUser: (payload) => api.post('/admin/users', payload),
+  updateUser: (id, payload) => api.put(`/admin/users/${id}`, payload),
   updateRole: (id, role) => api.put(`/admin/users/${id}/role`, { role }),
+  deleteUser: (id) => api.delete(`/admin/users/${id}`),
+  updateProductVisibility: (id, active) => api.put(`/admin/products/${id}/visibility`, { active }),
   getOrders: () => api.get('/admin/orders'),
   updateOrderStatus: (id, payload) => api.put(`/admin/orders/${id}/status`, payload)
+}
+
+export const userService = {
+  getProfile: () => api.get('/users/me'),
+  updateProfile: (payload) => api.put('/users/me', payload)
+}
+
+export const supportService = {
+  askBot: (message) => api.post('/support/bot', { message }),
+  getMyThread: () => api.get('/support/thread'),
+  sendMyMessage: (message) => api.post('/support/thread/messages', { message }),
+  getThreads: () => api.get('/support/threads'),
+  getThread: (id) => api.get(`/support/threads/${id}`),
+  sendThreadMessage: (id, message) => api.post(`/support/threads/${id}/messages`, { message })
+}
+
+export const siteContentService = {
+  getHomepage: () => api.get('/site-content/homepage'),
+  updateHomepage: (payload) => api.put('/site-content/homepage', payload)
 }
 
 export const analyticsService = {

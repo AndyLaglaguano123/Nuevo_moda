@@ -7,6 +7,15 @@ export const AuthProvider = ({ children }) => {
   const [token, setToken] = useState(localStorage.getItem('token'))
   const [loading, setLoading] = useState(true)
 
+  const readErrorMessage = async (response, fallback) => {
+    try {
+      const data = await response.json()
+      return data?.error || data?.message || fallback
+    } catch {
+      return fallback
+    }
+  }
+
   useEffect(() => {
     if (token) {
       validateToken()
@@ -42,7 +51,9 @@ export const AuthProvider = ({ children }) => {
         body: JSON.stringify({ email, password })
       })
 
-      if (!response.ok) throw new Error('Login failed')
+      if (!response.ok) {
+        throw new Error(await readErrorMessage(response, 'No se pudo iniciar sesion'))
+      }
 
       const data = await response.json()
       setToken(data.token)
@@ -62,7 +73,9 @@ export const AuthProvider = ({ children }) => {
         body: JSON.stringify(userData)
       })
 
-      if (!response.ok) throw new Error('Registration failed')
+      if (!response.ok) {
+        throw new Error(await readErrorMessage(response, 'No se pudo registrar la cuenta'))
+      }
 
       const data = await response.json()
       setToken(data.token)
@@ -81,7 +94,7 @@ export const AuthProvider = ({ children }) => {
   }
 
   return (
-    <AuthContext.Provider value={{ user, token, loading, login, register, logout }}>
+    <AuthContext.Provider value={{ user, token, loading, login, register, logout, setUser, validateToken }}>
       {children}
     </AuthContext.Provider>
   )

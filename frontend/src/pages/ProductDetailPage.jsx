@@ -85,9 +85,7 @@ export default function ProductDetailPage() {
   const colors = splitList(product.colors, ['Negro', 'Rosado'])
   const sizes = splitList(product.sizes, ['S', 'M', 'L'])
   const available = Number(product.stock || 0) > 0
-  const heroStyle = product.image_url
-    ? { backgroundImage: `url(${product.image_url})`, backgroundSize: 'cover', backgroundPosition: 'center' }
-    : undefined
+  const supportHref = user?.role === 'admin' ? '/admin?tab=support' : user ? '/account?tab=support' : '/login'
 
   return (
     <main className="pb-20 pt-4">
@@ -101,31 +99,70 @@ export default function ProductDetailPage() {
           <span>{product.category || 'Moda mujer'}</span>
         </div>
 
+        <div className="editorial-panel mb-6 overflow-hidden rounded-[34px] p-6 sm:p-8">
+          <div className="grid gap-5 lg:grid-cols-[1fr_280px] lg:items-end">
+            <div>
+              <p className="editorial-badge w-fit">{product.category || 'Moda femenina'}</p>
+              <h1 className="headline mt-4 max-w-[12ch] text-4xl font-bold leading-[0.95] text-[var(--ink)] sm:text-5xl">
+                {product.name}
+              </h1>
+              <p className="mt-4 max-w-2xl text-base leading-7 text-[var(--muted)]">
+                {product.description || 'Prenda lista para destacar en una vitrina de moda femenina con mejor imagen, precio visible y compra directa.'}
+              </p>
+            </div>
+            <div className="editorial-soft rounded-[28px] border border-white/70 p-5">
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--muted)]">Vista rápida</p>
+              <div className="mt-4 space-y-3">
+                <div className="rounded-[22px] bg-white/90 px-4 py-4">
+                  <p className="text-xs uppercase tracking-[0.18em] text-[var(--muted)]">Precio</p>
+                  <p className="mt-2 text-3xl font-extrabold text-[var(--accent)]">{formatPrice(product.price)}</p>
+                </div>
+                <div className={`rounded-[22px] px-4 py-4 text-sm font-semibold ${available ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}>
+                  {available ? `${product.stock} unidades disponibles` : 'Sin stock por ahora'}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
         <div className="grid gap-6 xl:grid-cols-[1fr_420px]">
-          <div className="rounded-[34px] border border-white/60 bg-white/84 p-6 shadow-[0_18px_48px_rgba(34,24,33,0.08)]">
+          <div className="editorial-panel rounded-[34px] p-6">
             <div className="grid gap-6 lg:grid-cols-[160px_1fr]">
               <div className="grid grid-cols-4 gap-3 lg:grid-cols-1">
                 {colors.slice(0, 6).map((color, index) => (
-                  <div key={`${color}-${index}`} className="rounded-[22px] border border-[var(--line)] bg-[linear-gradient(180deg,#f4bfd0,#fff1f6)] p-4 text-center text-xs font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">
+                  <div key={`${color}-${index}`} className="rounded-[22px] border border-[var(--line)] bg-white/92 p-4 text-center text-xs font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">
                     {color}
                   </div>
                 ))}
               </div>
-              <div className="rounded-[32px] bg-[linear-gradient(180deg,#f6bfd0,#fff1f6)] p-8">
-                <div style={heroStyle} className={`flex h-[520px] items-end justify-between rounded-[28px] border border-white/60 p-6 ${product.image_url ? 'bg-white/10' : 'bg-white/30'}`}>
-                  <div className="rounded-full bg-white px-4 py-2 text-xs font-bold uppercase tracking-[0.22em] text-[var(--accent)]">
+              <div className="rounded-[32px] editorial-soft p-8">
+                <div className="relative overflow-hidden rounded-[28px] border border-white/70 bg-white/65 p-6">
+                  <div className="absolute left-6 top-6 rounded-full bg-white px-4 py-2 text-xs font-bold uppercase tracking-[0.22em] text-[var(--accent)]">
                     {product.category || 'Moda mujer'}
                   </div>
-                  <div className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-semibold text-[var(--ink)]">
+                  <div className="absolute right-6 top-6 inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-semibold text-[var(--ink)]">
                     <Eye size={16} />
                     {Number(product.views_count || 0)} vistas
+                  </div>
+                  <div className="flex min-h-[360px] items-center justify-center sm:min-h-[420px] xl:min-h-[520px]">
+                    {product.image_url ? (
+                      <img
+                        src={product.image_url}
+                        alt={product.name}
+                        className="max-h-[520px] w-full object-contain"
+                      />
+                    ) : (
+                      <div className="flex h-full min-h-[320px] w-full items-center justify-center rounded-[24px] bg-white/40 px-6 text-center text-sm text-[var(--muted)]">
+                        Imagen no disponible para este producto.
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
             </div>
           </div>
 
-          <aside className="rounded-[34px] border border-white/60 bg-white/84 p-6 shadow-[0_18px_48px_rgba(34,24,33,0.08)]">
+          <aside className="editorial-panel rounded-[34px] p-6">
             <div className="flex items-start justify-between gap-4">
               <div>
                 <p className="text-sm font-semibold uppercase tracking-[0.22em] text-[var(--muted)]">Moda Engell</p>
@@ -141,7 +178,7 @@ export default function ProductDetailPage() {
               <span className="font-semibold">Modelo destacado</span>
             </div>
 
-            <div className="mt-5 flex items-end justify-between gap-4 rounded-[28px] bg-[var(--surface-strong)] p-5">
+            <div className="mt-5 flex items-end justify-between gap-4 rounded-[28px] bg-white/92 p-5">
               <div>
                 <p className="text-xs uppercase tracking-[0.2em] text-[var(--muted)]">Precio</p>
                 <p className="mt-2 text-4xl font-extrabold text-[var(--accent)]">{formatPrice(product.price)}</p>
@@ -154,13 +191,13 @@ export default function ProductDetailPage() {
             <p className="mt-5 text-sm leading-7 text-[var(--muted)]">{product.description}</p>
 
             <div className="mt-6 grid gap-3">
-              <div className="rounded-[24px] border border-[var(--line)] bg-[var(--surface-strong)] p-4">
+              <div className="rounded-[24px] border border-[var(--line)] bg-white/92 p-4">
                 <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[var(--muted)]">Color disponible</p>
                 <div className="mt-3 flex flex-wrap gap-2">
                   {colors.map((color) => <span key={color} className="rounded-full bg-white px-4 py-2 text-sm font-medium text-[var(--ink)]">{color}</span>)}
                 </div>
               </div>
-              <div className="rounded-[24px] border border-[var(--line)] bg-[var(--surface-strong)] p-4">
+              <div className="rounded-[24px] border border-[var(--line)] bg-white/92 p-4">
                 <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[var(--muted)]">Tallas</p>
                 <div className="mt-3 flex flex-wrap gap-2">
                   {sizes.map((size) => <span key={size} className="rounded-full bg-white px-4 py-2 text-sm font-medium text-[var(--ink)]">{size}</span>)}
@@ -180,6 +217,11 @@ export default function ProductDetailPage() {
               Consultar y comprar por WhatsApp
             </button>
 
+            <Link to={supportHref} className="mt-3 flex w-full items-center justify-center gap-2 rounded-full border border-[var(--line)] bg-white px-5 py-4 font-semibold text-[var(--ink)] transition hover:border-[var(--accent)] hover:text-[var(--accent)]">
+              <MessageCircle size={18} />
+              {user ? 'Escribirnos dentro de la app' : 'Inicia sesion para escribirnos'}
+            </Link>
+
             <Link to="/products" className="mt-3 block w-full rounded-full border border-[var(--line)] bg-white px-5 py-4 text-center font-semibold text-[var(--ink)] transition hover:border-[var(--accent)] hover:text-[var(--accent)]">
               Ver mas modelos
             </Link>
@@ -188,7 +230,7 @@ export default function ProductDetailPage() {
       </section>
 
       <section className="section-shell grid gap-6 px-1 py-8 lg:grid-cols-3">
-        <article className="rounded-[28px] border border-white/60 bg-white/84 p-6 shadow-[0_18px_48px_rgba(34,24,33,0.08)]">
+        <article className="editorial-card rounded-[28px] p-6">
           <div className="inline-flex rounded-2xl bg-[var(--accent-soft)] p-3 text-[var(--accent)]"><Sparkles size={18} /></div>
           <h2 className="mt-4 text-xl font-bold text-[var(--ink)]">Especificaciones</h2>
           <ul className="mt-4 space-y-3 text-sm leading-6 text-[var(--muted)]">
@@ -199,7 +241,7 @@ export default function ProductDetailPage() {
           </ul>
         </article>
 
-        <article className="rounded-[28px] border border-white/60 bg-white/84 p-6 shadow-[0_18px_48px_rgba(34,24,33,0.08)]">
+        <article className="editorial-card rounded-[28px] p-6">
           <div className="inline-flex rounded-2xl bg-[var(--accent-soft)] p-3 text-[var(--accent)]"><Ruler size={18} /></div>
           <h2 className="mt-4 text-xl font-bold text-[var(--ink)]">Tallas y colores</h2>
           <ul className="mt-4 space-y-3 text-sm leading-6 text-[var(--muted)]">
@@ -210,7 +252,7 @@ export default function ProductDetailPage() {
           </ul>
         </article>
 
-        <article className="rounded-[28px] border border-white/60 bg-white/84 p-6 shadow-[0_18px_48px_rgba(34,24,33,0.08)]">
+        <article className="editorial-card rounded-[28px] p-6">
           <div className="inline-flex rounded-2xl bg-[var(--accent-soft)] p-3 text-[var(--accent)]"><PackageCheck size={18} /></div>
           <h2 className="mt-4 text-xl font-bold text-[var(--ink)]">Compra segura</h2>
           <ul className="mt-4 space-y-3 text-sm leading-6 text-[var(--muted)]">

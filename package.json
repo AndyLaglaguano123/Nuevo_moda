@@ -5,9 +5,10 @@
   "type": "module",
   "main": "src/app.js",
   "scripts": {
-    "start": "node src/app.js",
-    "dev": "nodemon src/app.js",
-    "init-db": "node database/schema.js"
+    "start": "node backend/src/app.js",
+    "dev": "nodemon backend/src/app.js",
+    "init-db": "node backend/database/schema.js",
+    "init-db:mysql": "node backend/database/schema.mysql.js"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",
